@@ -12,8 +12,9 @@ import {
   deleteVotesByPollId,
   deleteQuestionsByPollId,
 } from '../lib/api';
-import { Poll, Question, Vote, PollStatus, OptionWithVoteCount } from '../types/index';
-import { generateShortLink, getStatusColor, getStatusLabel, chartColors } from '../lib/utils';
+import { Poll, Question, PollStatus, OptionWithVoteCount } from '../types/index';
+import { generateShortLink, getStatusColor, getStatusLabel } from '../lib/utils';
+import LiveResultsChart from '../components/LiveResultsChart';
 
 export default function PollManagementPage() {
   const { id } = useParams<{ id?: string }>();
@@ -21,7 +22,6 @@ export default function PollManagementPage() {
   const [poll, setPoll] = useState<Poll | null>(null);
   const [options, setOptions] = useState<OptionWithVoteCount[]>([]);
   const [questions, setQuestions] = useState<Question[]>([]);
-  const [votes, setVotes] = useState<Vote[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -51,7 +51,6 @@ export default function PollManagementPage() {
           vote_count: votesData.filter((v) => v.option_id === opt.id).length,
         }));
         setOptions(optionsWithCounts);
-        setVotes(votesData);
       } else {
         const questionsData = await getQuestionsByPollId(id!);
         setQuestions(questionsData);
@@ -133,8 +132,6 @@ export default function PollManagementPage() {
   }
 
   if (!poll) return null;
-
-  const maxVotes = Math.max(...options.map((o) => o.vote_count), 1);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 py-8 px-4">
@@ -229,37 +226,11 @@ export default function PollManagementPage() {
             {/* Results */}
             <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
               <h2 className="text-lg font-semibold text-gray-900 mb-6">
-                Live Results {poll.type === 'choice' ? `(${votes.length} votes)` : `(${questions.length} questions)`}
+                Live Results
               </h2>
 
               {poll.type === 'choice' ? (
-                <div className="space-y-4">
-                  {options.length === 0 ? (
-                    <p className="text-gray-500">No options yet</p>
-                  ) : (
-                    options.map((option, index) => (
-                      <div key={option.id}>
-                        <div className="flex justify-between items-center mb-1">
-                          <span className="font-medium text-gray-900">
-                            {option.option_text}
-                          </span>
-                          <span className="text-sm text-gray-600">
-                            {option.vote_count}
-                          </span>
-                        </div>
-                        <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
-                          <div
-                            className="h-full transition-all duration-300"
-                            style={{
-                              width: `${(option.vote_count / maxVotes) * 100}%`,
-                              backgroundColor: chartColors[index % chartColors.length],
-                            }}
-                          ></div>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
+                <LiveResultsChart options={options} size="normal" />
               ) : (
                 <div className="space-y-3">
                   {questions.length === 0 ? (

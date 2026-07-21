@@ -9,6 +9,7 @@ import {
 } from '../lib/api';
 import { Poll, Question, OptionWithVoteCount } from '../types/index';
 import { generateShortLink, chartColors } from '../lib/utils';
+import LiveResultsChart from '../components/LiveResultsChart';
 
 export default function PresentPage() {
   const { id } = useParams<{ id?: string }>();
@@ -51,8 +52,6 @@ export default function PresentPage() {
 
   if (loading || !poll) return null;
 
-  const maxVotes = Math.max(...options.map((o) => o.vote_count), 1);
-
   return (
     <div className="min-h-screen bg-gray-900 text-white p-8 flex flex-col">
       {/* Header */}
@@ -66,29 +65,7 @@ export default function PresentPage() {
         {/* Results */}
         <div className="flex-1">
           {poll.type === 'choice' ? (
-            <div className="space-y-8">
-              {options.map((option, index) => (
-                <div key={option.id}>
-                  <div className="flex justify-between items-center mb-3">
-                    <span className="text-2xl font-semibold">
-                      {option.option_text}
-                    </span>
-                    <span className="text-3xl font-bold">
-                      {option.vote_count}
-                    </span>
-                  </div>
-                  <div className="w-full bg-gray-700 rounded-lg h-16 overflow-hidden">
-                    <div
-                      className="h-full transition-all duration-300 flex items-center justify-end pr-6"
-                      style={{
-                        width: `${(option.vote_count / maxVotes) * 100}%`,
-                        backgroundColor: chartColors[index % chartColors.length],
-                      }}
-                    ></div>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <LiveResultsChart options={options} size="large" theme="dark" />
           ) : (
             <div className="space-y-4">
               {questions.map((q, index) => (
