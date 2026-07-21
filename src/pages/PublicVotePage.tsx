@@ -13,7 +13,7 @@ import { Poll, Option, Question } from '../types/index';
 import { chartColors } from '../lib/utils';
 
 export default function PublicVotePage() {
-  const { id } = useParams<{ id: string }>();
+  const { id } = useParams<{ id?: string }>();
   const [poll, setPoll] = useState<Poll | null>(null);
   const [options, setOptions] = useState<Option[]>([]);
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -35,14 +35,14 @@ export default function PublicVotePage() {
 
   async function loadPoll() {
     try {
-      const pollData = await getPollById(id);
+      const pollData = await getPollById(id!);
       if (pollData) setPoll(pollData);
 
       if (pollData?.type === 'choice') {
-        const optionsData = await getOptionsByPollId(id);
+        const optionsData = await getOptionsByPollId(id!);
         setOptions(optionsData);
       } else {
-        const questionsData = await getQuestionsByPollId(id);
+        const questionsData = await getQuestionsByPollId(id!);
         setQuestions(questionsData);
       }
       setLoading(false);
@@ -55,7 +55,7 @@ export default function PublicVotePage() {
     if (voted) return;
 
     try {
-      await createVote(id, optionId);
+      await createVote(id!, optionId);
       setVoted(true);
 
       // Confetti celebration
@@ -77,7 +77,7 @@ export default function PublicVotePage() {
 
     try {
       setSubmitting(true);
-      await createQuestion(id, newQuestion);
+      await createQuestion(id!, newQuestion);
       setNewQuestion('');
       await loadPoll();
     } catch (err) {

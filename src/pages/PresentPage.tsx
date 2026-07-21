@@ -1,22 +1,20 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import QRCode from 'qrcode.react';
+const QRCode = require('qrcode.react');
 import {
   getPollById,
   getOptionsByPollId,
   getQuestionsByPollId,
   getVotesByPollId,
 } from '../lib/api';
-import { supabase } from '../lib/supabase';
-import { Poll, Option, Question, Vote, OptionWithVoteCount } from '../types/index';
+import { Poll, Question, OptionWithVoteCount } from '../types/index';
 import { generateShortLink, chartColors } from '../lib/utils';
 
 export default function PresentPage() {
-  const { id } = useParams<{ id: string }>();
+  const { id } = useParams<{ id?: string }>();
   const [poll, setPoll] = useState<Poll | null>(null);
   const [options, setOptions] = useState<OptionWithVoteCount[]>([]);
   const [questions, setQuestions] = useState<Question[]>([]);
-  const [votes, setVotes] = useState<Vote[]>([]);
   const [loading, setLoading] = useState(true);
 
   if (!id) return null;
@@ -29,20 +27,20 @@ export default function PresentPage() {
 
   async function loadPoll() {
     try {
-      const pollData = await getPollById(id);
+      const pollData = await getPollById(id!);
       if (pollData) setPoll(pollData);
 
       if (pollData?.type === 'choice') {
-        const optionsData = await getOptionsByPollId(id);
-        const votesData = await getVotesByPollId(id);
+        const optionsData = await getOptionsByPollId(id!);
+        const votesData = await getVotesByPollId(id!);
         const optionsWithCounts = optionsData.map((opt) => ({
           ...opt,
           vote_count: votesData.filter((v) => v.option_id === opt.id).length,
         }));
         setOptions(optionsWithCounts);
-        setVotes(votesData);
+
       } else {
-        const questionsData = await getQuestionsByPollId(id);
+        const questionsData = await getQuestionsByPollId(id!);
         setQuestions(questionsData);
       }
       setLoading(false);

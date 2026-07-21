@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Copy, Play, RotateCcw, Trash2 } from 'lucide-react';
-import QRCode from 'qrcode.react';
+const QRCode = require('qrcode.react');
 import {
   getPollById,
   updatePollStatus,
@@ -12,12 +12,11 @@ import {
   deleteVotesByPollId,
   deleteQuestionsByPollId,
 } from '../lib/api';
-import { supabase } from '../lib/supabase';
-import { Poll, Option, Question, Vote, PollStatus, OptionWithVoteCount } from '../types/index';
+import { Poll, Question, Vote, PollStatus, OptionWithVoteCount } from '../types/index';
 import { generateShortLink, getStatusColor, getStatusLabel, chartColors } from '../lib/utils';
 
 export default function PollManagementPage() {
-  const { id } = useParams<{ id: string }>();
+  const { id } = useParams<{ id?: string }>();
   const navigate = useNavigate();
   const [poll, setPoll] = useState<Poll | null>(null);
   const [options, setOptions] = useState<OptionWithVoteCount[]>([]);
@@ -27,9 +26,7 @@ export default function PollManagementPage() {
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
-  if (!id) {
-    return <div className="text-center py-12 text-red-600">Poll ID not found</div>;
-  }
+  if (!id) return null;
 
   useEffect(() => {
     loadPoll();
@@ -39,7 +36,7 @@ export default function PollManagementPage() {
 
   async function loadPoll() {
     try {
-      const pollData = await getPollById(id);
+      const pollData = await getPollById(id!);
       if (!pollData) {
         setError('Poll not found');
         return;
@@ -47,8 +44,8 @@ export default function PollManagementPage() {
       setPoll(pollData);
 
       if (pollData.type === 'choice') {
-        const optionsData = await getOptionsByPollId(id);
-        const votesData = await getVotesByPollId(id);
+        const optionsData = await getOptionsByPollId(id!);
+        const votesData = await getVotesByPollId(id!);
         const optionsWithCounts = optionsData.map((opt) => ({
           ...opt,
           vote_count: votesData.filter((v) => v.option_id === opt.id).length,
@@ -56,7 +53,7 @@ export default function PollManagementPage() {
         setOptions(optionsWithCounts);
         setVotes(votesData);
       } else {
-        const questionsData = await getQuestionsByPollId(id);
+        const questionsData = await getQuestionsByPollId(id!);
         setQuestions(questionsData);
       }
     } catch (err) {
@@ -68,7 +65,7 @@ export default function PollManagementPage() {
 
   async function handleStatusChange(newStatus: PollStatus) {
     try {
-      await updatePollStatus(id, newStatus);
+      await updatePollStatus(id!, newStatus);
       await loadPoll();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update poll');
@@ -80,9 +77,9 @@ export default function PollManagementPage() {
 
     try {
       if (poll?.type === 'choice') {
-        await deleteVotesByPollId(id);
+        await deleteVotesByPollId(id!);
       } else {
-        await deleteQuestionsByPollId(id);
+        await deleteQuestionsByPollId(id!);
       }
       await loadPoll();
     } catch (err) {
@@ -94,7 +91,7 @@ export default function PollManagementPage() {
     if (!window.confirm('Delete this poll permanently?')) return;
 
     try {
-      await deletePoll(id);
+      await deletePoll(id!);
       navigate('/');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete poll');
@@ -102,7 +99,7 @@ export default function PollManagementPage() {
   }
 
   function copyLink() {
-    const link = generateShortLink(id);
+    const link = generateShortLink(id!);
     navigator.clipboard.writeText(link);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);

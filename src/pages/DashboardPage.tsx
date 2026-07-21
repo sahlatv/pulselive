@@ -4,7 +4,7 @@ import { Plus } from 'lucide-react';
 import { Poll } from '../types/index';
 import { getAllPolls } from '../lib/api';
 import { supabase } from '../lib/supabase';
-import { getStatusColor, getStatusLabel, formatDate } from '../lib/utils';
+import { getStatusColor, getStatusLabel } from '../lib/utils';
 
 export default function DashboardPage() {
   const [polls, setPolls] = useState<Poll[]>([]);
@@ -20,7 +20,7 @@ export default function DashboardPage() {
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'polls' },
-        (payload) => {
+        () => {
           loadPolls();
         }
       )
