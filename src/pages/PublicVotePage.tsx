@@ -132,20 +132,28 @@ export default function PublicVotePage() {
             {poll.question}
           </h1>
           {poll.status !== 'live' && (
-            <div className="mt-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-              <p className="text-yellow-800">
-                ⚠️ This poll isn't open for responses right now.
+            <div className="mt-4 p-4 bg-gradient-to-r from-yellow-50 to-orange-50 border-2 border-yellow-300 rounded-lg shadow-sm">
+              <p className="text-yellow-900 font-medium flex items-center gap-2">
+                <span className="text-2xl">🔒</span>
+                {poll.status === 'draft'
+                  ? 'This poll is not open yet. Check back soon!'
+                  : 'This poll has ended. Thank you for your interest!'}
               </p>
             </div>
           )}
         </div>
 
         {poll.status !== 'live' ? (
-          /* Closed State */
-          <div className="text-center py-12">
-            <div className="text-6xl mb-4">🔒</div>
-            <p className="text-gray-600 text-lg">
-              This poll isn't open for responses right now.
+          /* Locked/Closed State */
+          <div className="min-h-96 flex flex-col items-center justify-center bg-gradient-to-br from-gray-50 to-slate-100 rounded-lg border-2 border-dashed border-gray-300 p-8">
+            <div className="text-7xl mb-6 animate-bounce">🔒</div>
+            <p className="text-gray-700 text-2xl font-semibold mb-2 text-center">
+              {poll.status === 'draft' ? 'Not Open Yet' : 'Poll Closed'}
+            </p>
+            <p className="text-gray-600 text-lg text-center max-w-sm">
+              {poll.status === 'draft'
+                ? 'The presenter is still setting up this poll. Responses will be accepted when they open it.'
+                : 'Thank you for your interest! This poll is no longer accepting responses.'}
             </p>
           </div>
         ) : poll.type === 'choice' ? (

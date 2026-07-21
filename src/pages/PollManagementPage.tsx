@@ -25,6 +25,8 @@ export default function PollManagementPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   if (!id) return null;
 
@@ -72,8 +74,16 @@ export default function PollManagementPage() {
   }
 
   async function handleResetResults() {
-    if (!window.confirm('Are you sure? This will delete all responses.')) return;
+    if (
+      !window.confirm(
+        'Are you sure? This will permanently delete all responses for this poll.'
+      )
+    )
+      return;
+    if (!window.confirm('Really delete all responses? This cannot be undone.'))
+      return;
 
+    setResetting(true);
     try {
       if (poll?.type === 'choice') {
         await deleteVotesByPollId(id!);
@@ -81,19 +91,25 @@ export default function PollManagementPage() {
         await deleteQuestionsByPollId(id!);
       }
       await loadPoll();
+      setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to reset results');
+    } finally {
+      setResetting(false);
     }
   }
 
   async function handleDeletePoll() {
-    if (!window.confirm('Delete this poll permanently?')) return;
+    if (!window.confirm('Delete this poll permanently? This cannot be undone.'))
+      return;
 
+    setDeleting(true);
     try {
       await deletePoll(id!);
       navigate('/');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete poll');
+      setDeleting(false);
     }
   }
 
@@ -168,58 +184,107 @@ export default function PollManagementPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Main Content */}
           <div className="lg:col-span-2 space-y-8">
+            {/* Status & Lifecycle */}
+            <div className="bg-gradient-to-r from-indigo-50 to-blue-50 rounded-lg shadow-sm border border-indigo-200 p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg font-semibold text-gray-900">Poll Status</h2>
+                <span
+                  className={`inline-block px-4 py-2 rounded-full font-semibold text-base shadow-sm ${getStatusColor(
+                    poll.status
+                  )}`}
+                >
+                  {getStatusLabel(poll.status)}
+                </span>
+              </div>
+              <p className="text-sm text-gray-700 mb-4">
+                {poll.status === 'draft' &&
+                  '🔵 Draft: Poll is ready but responses are not yet being collected.'}
+                {poll.status === 'live' &&
+                  '🟢 Live: Audience can now submit responses in real time.'}
+                {poll.status === 'closed' &&
+                  '⚫ Closed: Responses are no longer being collected. Results are final.'}
+              </p>
+            </div>
+
             {/* Controls */}
             <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">Controls</h2>
-              <div className="flex flex-wrap gap-3">
-                {poll.status === 'draft' && (
-                  <button
-                    onClick={() => handleStatusChange('live')}
-                    className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium transition"
-                  >
-                    Open Voting
-                  </button>
-                )}
-                {poll.status === 'live' && (
-                  <button
-                    onClick={() => handleStatusChange('closed')}
-                    className="flex items-center gap-2 px-4 py-2 bg-slate-600 hover:bg-slate-700 text-white rounded-lg font-medium transition"
-                  >
-                    Close Voting
-                  </button>
-                )}
-                {poll.status !== 'live' && poll.status !== 'draft' && (
-                  <button
-                    onClick={() => handleStatusChange('draft')}
-                    className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium transition"
-                  >
-                    Reset to Draft
-                  </button>
-                )}
+              <h2 className="text-lg font-semibold text-gray-900 mb-4">Poll Controls</h2>
+              
+              {/* Status Transitions */}
+              <div className="mb-6 pb-6 border-b border-gray-200">
+                <p className="text-sm font-medium text-gray-700 mb-3">Status Transitions</p>
+                <div className="flex flex-wrap gap-3">
+                  {poll.status === 'draft' && (
+                    <button
+                      onClick={() => handleStatusChange('live')}
+                      className="flex items-center gap-2 px-4 py-3 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold transition shadow-sm"
+                    >
+                      ▶ Open Voting
+                    </button>
+                  )}
+                  {poll.status === 'live' && (
+                    <button
+                      onClick={() => handleStatusChange('closed')}
+                      className="flex items-center gap-2 px-4 py-3 bg-slate-600 hover:bg-slate-700 text-white rounded-lg font-semibold transition shadow-sm"
+                    >
+                      ⏹ Close Voting
+                    </button>
+                  )}
+                  {poll.status !== 'live' && poll.status !== 'draft' && (
+                    <button
+                      onClick={() => handleStatusChange('draft')}
+                      className="flex items-center gap-2 px-4 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-semibold transition shadow-sm"
+                    >
+                      ↺ Reset to Draft
+                    </button>
+                  )}
+                </div>
+              </div>
 
-                <button
-                  onClick={() => navigate(`/poll/${id}/present`)}
-                  className="flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium transition"
-                >
-                  <Play size={18} />
-                  Present
-                </button>
+              {/* Actions */}
+              <div className="space-y-3">
+                <p className="text-sm font-medium text-gray-700">Actions</p>
+                <div className="flex flex-wrap gap-3">
+                  <button
+                    onClick={() => navigate(`/poll/${id}/present`)}
+                    className="flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium transition"
+                  >
+                    <Play size={18} />
+                    Present Full Screen
+                  </button>
+                </div>
+              </div>
 
-                <button
-                  onClick={handleResetResults}
-                  className="flex items-center gap-2 px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg font-medium transition"
-                >
-                  <RotateCcw size={18} />
-                  Reset Results
-                </button>
+              {/* Danger Zone */}
+              <div className="mt-6 pt-6 border-t border-red-200">
+                <p className="text-sm font-medium text-red-700 mb-3">Danger Zone</p>
+                <div className="space-y-2">
+                  <button
+                    onClick={handleResetResults}
+                    disabled={resetting || loading}
+                    className="w-full flex items-center justify-between px-4 py-3 bg-red-50 hover:bg-red-100 disabled:bg-gray-100 border border-red-300 disabled:border-gray-300 rounded-lg font-medium text-red-700 disabled:text-gray-500 transition"
+                  >
+                    <span className="flex items-center gap-2">
+                      <RotateCcw size={18} className={resetting ? 'animate-spin' : ''} />
+                      {resetting ? 'Clearing Responses...' : 'Reset All Responses'}
+                    </span>
+                    <span className="text-xs bg-red-200 text-red-800 px-2 py-1 rounded">{resetting ? 'Working...' : 'Confirm required'}</span>
+                  </button>
+                  <p className="text-xs text-gray-500 pl-4">Clears all votes/questions. Useful for reusing the poll with another audience.</p>
 
-                <button
-                  onClick={handleDeletePoll}
-                  className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition"
-                >
-                  <Trash2 size={18} />
-                  Delete
-                </button>
+                  <button
+                    onClick={handleDeletePoll}
+                    disabled={deleting || loading}
+                    className="w-full flex items-center justify-between px-4 py-3 bg-red-50 hover:bg-red-100 disabled:bg-gray-100 border border-red-300 disabled:border-gray-300 rounded-lg font-medium text-red-700 disabled:text-gray-500 transition mt-3"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Trash2 size={18} className={deleting ? 'animate-spin' : ''} />
+                      {deleting ? 'Deleting Poll...' : 'Delete Poll Permanently'}
+                    </span>
+                    <span className="text-xs bg-red-200 text-red-800 px-2 py-1 rounded">{deleting ? 'Working...' : 'Confirm required'}</span>
+                  </button>
+                  <p className="text-xs text-gray-500 pl-4">Cannot be undone.</p>
+                </div>
               </div>
             </div>
 
